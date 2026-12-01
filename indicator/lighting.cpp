@@ -13,7 +13,7 @@ bool shouldUpshift(uint32_t rpm, uint8_t gear) {
     return threshold != 0 && rpm >= threshold;
 }
 
-// blue -> cyan -> green -> yellow -> red.
+// blue -> cyan -> green -> yellow -> red
 static LedColor ledColor(uint16_t index) {
     const uint16_t position = uint32_t(index) * 1020 / (LED_COUNT - 1);
     if (position < 255) return {0, uint8_t(position), 255};
@@ -27,6 +27,7 @@ void determineLedColors(const full_state& state, uint32_t clock,
     for (auto& color : colors) color = {0, 0, 0};
     if (state.ended || !state.activated) return;
 
+    // flash at redline
     const bool flash = state.rpm >= REDLINE_RPM;
     if (flash) {
         if ((clock / FLASH_HALF_PERIOD_MS) % 2 == 0) {
@@ -35,10 +36,12 @@ void determineLedColors(const full_state& state, uint32_t clock,
         return;
     }
 
-    uint32_t lit = state.rpm / RPM_PER_LED;
+    // 25 LEDs and 7000 RPM redline so one LED per 280 RPM
+    uint32_t lit = state.rpm * LED_COUNT / REDLINE_RPM;
     if (lit > LED_COUNT) lit = LED_COUNT;
     for (uint16_t i = 0; i < lit; ++i) colors[i] = ledColor(i);
 
+    // set optimal shift as green
     const uint16_t threshold = optimalShiftRpm(state.gear);
     if (state.mode == NORMAL && threshold != 0) {
         const uint16_t marker = (uint32_t(threshold) * LED_COUNT - 1) / REDLINE_RPM;
