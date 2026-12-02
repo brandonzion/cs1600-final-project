@@ -2,7 +2,7 @@
 #define UART_CAN_H
 
 #include <Arduino.h>
-#include "can_frame.h"
+#include "../can_frame.h"
 
 const uint8_t UART_START_BYTE = 0xAA; // tells us new packet started
 // start byte + CAN ID (4 bytes) + flags (1 byte) + DLC (1 byte) + data (8 bytes) + checksum (1 byte)
@@ -43,7 +43,7 @@ public:
 
     // send and serialize
     bool send(const CANFrame &frame) {
-        if (frame.dlc > CAN_MAX_DATA_LENGTH || frame.id > 0x1FFFFFFF // checks if packet is too big or if extended frame has too big ID
+        if (frame.dlc > CAN_MAX_PAYLOAD || frame.id > 0x1FFFFFFF // checks if packet is too big or if extended frame has too big ID
             || (!frame.extended && frame.id > 0x7FF)) { // checks if standard frame has too big ID 
             return false;
         }
@@ -96,7 +96,7 @@ public:
             // determines how big payload is, so use this to calc expected length of packet
             if (index == 7) {
                 uint8_t dlc = buf[6];
-                if (dlc > CAN_MAX_DATA_LENGTH) {
+                if (dlc > CAN_MAX_PAYLOAD) {
                     resetReceiver();
                     continue;
                 }
