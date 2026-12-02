@@ -1,9 +1,8 @@
 #ifndef CAN_FRAME_H
 #define CAN_FRAME_H
 
-#include <Arduino.h>
-// #include <stdint.h>
-#include "../simulator/types/types.h"
+#include <stdint.h>
+#include "engine_state.h"
 
 // max CAN payload size
 const uint8_t CAN_MAX_PAYLOAD = 8;

@@ -1,11 +1,12 @@
 // Host-side unit tests for the simulator's logic (no Arduino needed).
 // From the repo root:
-//   g++ -std=c++11 -Wall simulator/engine.cpp simulator/test/test_engine.cpp \
+//   g++ -std=c++11 -Wall simulator/engine.cpp simulator/test/test_engine.cpp
 //       -o test_engine && ./test_engine
-// (Arduino only compiles a sketch's top folder and src/, so test/ is ignored.)
 #include <cstdio>
 #include "../engine.h"
 #include "../config.h"
+#include "../src/shared/vehicle.h"
+#include "../src/shared/link.h"
 
 static int failures = 0;
 #define CHECK(cond)                                                          \
@@ -13,7 +14,6 @@ static int failures = 0;
     if (!(cond)) { std::printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond); failures++; } \
   } while (0)
 
-// ---- R2: potentiometer as throttle ----------------------------------------
 static void test_pot_to_throttle() {
   CHECK(potToThrottle(0, ADC_MAX) == 0.0f);
   CHECK(potToThrottle(ADC_MAX, ADC_MAX) == 1.0f);
@@ -37,7 +37,6 @@ static void test_engine_model() {
   CHECK(run(2000, 1.0f, 1, 500) > run(2000, 1.0f, NUM_GEARS, 500));  // low gear pulls harder
 }
 
-// ---- Indicator R7: RPM on shift -------------------------------------------
 static void test_rpm_after_shift() {
   float up = rpmAfterShift(6000, 1, 2);
   CHECK(up < 6000);                                          // upshift drops RPM
@@ -47,7 +46,6 @@ static void test_rpm_after_shift() {
   CHECK(rpmAfterShift(6500, 2, 1) == (float)REDLINE_RPM);    // over-rev clamped
 }
 
-// ---- R3 / R7a / R7b: gear bounds -----------------------------------------
 static void test_apply_shift() {
   CHECK(applyShift(1, GearShift::UPSHIFT) == 2);
   CHECK(applyShift(3, GearShift::DOWNSHIFT) == 2);
@@ -56,7 +54,6 @@ static void test_apply_shift() {
   CHECK(applyShift(1, GearShift::DOWNSHIFT) == 1);                // R7b
 }
 
-// ---- R3 / R7c: buttons -> shifts (needs ShiftInput::update) --------------
 // Simulate holding buttons from time t0 to t1 in 1 ms steps; count shifts.
 static int countShifts(ShiftInput& in, bool up, bool down,
                        unsigned long t0, unsigned long t1, GearShift want) {
@@ -85,7 +82,6 @@ static void test_two_presses_two_shifts() {
 static void test_bounce_is_one_press() {
   ShiftInput in;
   int n = 0;
-  // 10 ms of chatter (toggle every 2 ms), then held steady.
   for (unsigned long t = 0; t < 10; t++)
     if (in.update((t / 2) % 2 == 0, false, t) == GearShift::UPSHIFT) n++;
   n += countShifts(in, true, false, 10, 300, GearShift::UPSHIFT);

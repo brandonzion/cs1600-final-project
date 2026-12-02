@@ -1,13 +1,14 @@
 #include "config.h"
 #include "types.h"
 #include "engine.h"
+#include "src/shared/engine_state.h"
+#include "src/shared/link.h"
 
 const uint8_t PIN_POT  = A0;
 const uint8_t PIN_UP = 2;
 const uint8_t PIN_DOWN = 3;
 
 #define LINK Serial1
-const unsigned long LINK_BAUD = 115200;
 
 EngineState   state       = {0, 1};  // 0 RPM, gear 1
 float         rpmExact    = 0.0f;    // keeps fractional RPM between steps
@@ -17,7 +18,7 @@ ShiftInput    shiftInput;
 void transmitFrame(const EngineState& s, float throttle) {
   // TODO: replace with the shared CAN library's send call
   // For now, output in Serial Plotter format
-  Serial.print("rpm:");       Serial.print(s.rpm);
+  Serial.print("rpm:");   Serial.print(s.rpm);
   Serial.print(",gear:");     Serial.print(s.gear * 1000); // multiplying by 1000 for serial plotter visibility 
   Serial.print(",throttle:"); Serial.println(throttle * 1000);
 }

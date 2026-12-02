@@ -1,5 +1,6 @@
 // c++ -std=c++11 -Wall -Wextra indicator/state_machine.cpp indicator/lighting.cpp \indicator/test/test_indicator.cpp -o /tmp/test_indicator && /tmp/test_indicator
 #include "../lighting.h"
+#include "../src/shared/vehicle.h"
 #include <cassert>
 #include <cstdio>
 

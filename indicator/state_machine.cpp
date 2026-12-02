@@ -1,4 +1,5 @@
 #include "state_machine.h"
+#include "src/shared/vehicle.h"
 
 enum fsm_state {
     s_INIT_IDLE,

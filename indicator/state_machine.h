@@ -1,6 +1,5 @@
 #pragma once
 #include <stdint.h>
-#include "config.h"
 
 enum indicator_mode { NORMAL, RACE };
 

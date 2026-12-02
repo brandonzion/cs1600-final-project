@@ -1,4 +1,5 @@
 #include "lighting.h"
+#include "src/shared/vehicle.h"
 
 uint16_t optimalShiftRpm(uint8_t gear) {
     if (gear < 1 || gear >= NUM_GEARS) return 0;

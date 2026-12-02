@@ -1,5 +1,6 @@
 #include "engine.h"
 #include "config.h"
+#include "src/shared/vehicle.h"
 #include "types.h"
 
 static float clampRpm(float rpm) {
