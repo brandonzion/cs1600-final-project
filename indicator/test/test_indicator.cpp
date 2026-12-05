@@ -349,5 +349,5 @@ int main() {
     test_sm_func();
     test_transitions();
     test_redline();
-    std::puts("tests passed");
+    std::puts("all indicator tests passed");
 }

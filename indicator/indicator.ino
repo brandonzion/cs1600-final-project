@@ -15,11 +15,13 @@ full_state indicatorState;
 LedColor LedColors[LED_COUNT];
 CRGB leds[LED_COUNT];
 
+void setColors();
+
 void setup() {
     Serial.begin(LINK_BAUD);
     LINK.begin(LINK_BAUD);
     indicatorState.savedClock = millis();
-    FastLED.addLeds<WS2812,DATA_PIN,RGB>(leds,LED_COUNT);
+    FastLED.addLeds<WS2812,DATA_PIN,GRB>(leds,LED_COUNT);
     FastLED.setBrightness(84);
     determineLedColors(indicatorState, millis(), LedColors);
     setColors(); // set LEDs to off at start
