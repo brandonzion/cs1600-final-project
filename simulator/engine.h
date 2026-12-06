@@ -12,7 +12,7 @@ float rpmAfterShift(float rpm, uint8_t fromGear, uint8_t toGear);
 
 uint8_t applyShift(uint8_t gear, GearShift s);
 
-// Turns raw button levels into at most one shift per press.
+// Turns raw button presses into at most one shift per press.
 class ShiftInput {
 public:
   GearShift update(bool upPressed, bool downPressed, unsigned long now);

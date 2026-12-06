@@ -1,4 +1,4 @@
-// Host-side unit tests for the simulator's logic (no Arduino needed).
+// Unit testing for simulator functions
 // From the repo root:
 //   g++ -std=c++11 -Wall simulator/engine.cpp simulator/test/test_engine.cpp
 //       -o test_engine && ./test_engine

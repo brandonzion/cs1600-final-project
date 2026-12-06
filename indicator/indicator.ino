@@ -20,7 +20,7 @@ void setup() {
     LINK.begin(LINK_BAUD);
     indicatorState.savedClock = millis();
     FastLED.addLeds<WS2812,DATA_PIN,RGB>(leds,LED_COUNT);
-    FastLED.setBrightness(84);
+    FastLED.setBrightness(10);
     determineLedColors(indicatorState, millis(), LedColors);
     setColors(); // set LEDs to off at start
     pinMode(BUTTON_PIN, INPUT_PULLUP); // active low
