@@ -17,13 +17,24 @@ float         rpmExact    = 0.0f;    // keeps fractional RPM between steps
 unsigned long lastTick    = 0;       // start of the last engine tick
 ShiftInput    shiftInput;
 UARTCAN       can(LINK);
+bool          txEnabled   = true;    // can be toggled by serial monitor command
 
 void transmitFrame(const EngineState& s, float throttle) {
-  can.send(encodeEngineState(s));
+  if (txEnabled) can.send(encodeEngineState(s));
 
   Serial.print("rpm:");   Serial.print(s.rpm);
   Serial.print(",gear:");     Serial.print(s.gear * 1000); // multiplying by 1000 for serial plotter visibility 
-  Serial.print(",throttle:"); Serial.println(throttle * 1000);
+  Serial.print(",throttle:"); Serial.print(throttle * 1000);
+  Serial.print(",tx:");       Serial.println(txEnabled ? 500 : 0);
+}
+
+// 0 stops CAN transmission, 1 resume
+void readTxCommand() {
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '0') txEnabled = false;
+    if (c == '1') txEnabled = true;
+  }
 }
 
 void setup() {
@@ -38,6 +49,7 @@ void setup() {
 
 void loop() {
   unsigned long now = millis();
+  readTxCommand();
 
   float throttle = potToThrottle(analogRead(PIN_POT), ADC_MAX);
   bool upPressed   = digitalRead(PIN_UP) == LOW;  // active low

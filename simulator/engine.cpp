@@ -24,13 +24,13 @@ float potToThrottle(int raw, int adcMax) {
   return t < THROTTLE_DEADZONE ? 0.0f : t;
 }
 
-// How hard a gear pulls compared to 1st: lower gears multiply engine torque more, so RPM climbs faster.
-static float gearPull(uint8_t gear) {
+// Mimics acceleration based on gear ratios in actual cars
+static float gearAcceleration(uint8_t gear) {
   return ratioOf(gear) / ratioOf(1);
 }
 
 float updateRpm(float rpm, float throttle, uint8_t gear, float dtSec) {
-  float climbRate = MAX_ACCEL_RPM_PER_S * gearPull(gear);  // RPM/s at full throttle
+  float climbRate = MAX_ACCEL_RPM_PER_S * gearAcceleration(gear);  // RPM/s at full throttle
   float dropRate  = ENGINE_BRAKE_RPM_PER_S;                // RPM/s with foot off
 
   float gained = throttle          * climbRate * dtSec;
