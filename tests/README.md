@@ -32,7 +32,7 @@ FastLED records the output pixel buffer. WDT records the number of refreshes.
 | Acceleration/deceleration | Potentiometer -> RPM -> comm frame -> state machine -> LED strip; throttle release lowers RPM and reduces the strip |
 | Potentiometer integration | Minimum/midpoint/maximum analog readings with expected RPM |
 | Shifts/boundaries | Active-low inputs, gear shifts, transmitted gear, gear ratio affects rpms, bottom/top gear limits |
-| Mode/marker | Received gears sets optimal shift marker, button changes mode, marker disappears/restores depending on mode |
+| Mode/marker | Received gears sets optimal shift marker, button changes mode, button debouncing, marker disappears/restores depending on mode |
 | Redline/timeout/recovery | Engine reaches redline and leds flash, 30 second no communication enters END and blanks LEDs, can recover out of end state |
 | Transport integration | Independent expected bytes, partial packets, back-to-back frames, DLC 0/8, invalid send IDs/DLC, corrupt checksum rejection/recovery, decoder ID/length rejection, rejected packet does not refresh timer, 20-ms send boundary |
 

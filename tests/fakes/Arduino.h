@@ -17,7 +17,25 @@ inline void pinMode(int pin, int mode) { if(mode==INPUT_PULLUP) testPins[pin]=HI
 inline int digitalRead(int pin) { return testPins[pin]; }
 inline int analogRead(int) { return testPot; }
 
-// a mockclass to rep serial comms where writing writes to peer (the other mock arduino) rx
+// interrupts
+constexpr int CHANGE = 3;
+inline std::array<void (*)(), 32> testInterruptHandlers{};
+inline bool testInterruptsEnabled = true;
+inline int digitalPinToInterrupt(int pin) { return pin; }
+inline void attachInterrupt(int pin, void (*handler)(), int) {
+    testInterruptHandlers[pin] = handler;
+}
+inline void noInterrupts() { testInterruptsEnabled = false; }
+inline void interrupts() { testInterruptsEnabled = true; }
+inline void testSetPin(int pin, int level) {
+    const bool changed = testPins[pin] != level;
+    testPins[pin] = level;
+    if (changed && testInterruptsEnabled && testInterruptHandlers[pin]) {
+        testInterruptHandlers[pin]();
+    }
+}
+
+// a mockclass to rep serial comms where write() writes to peer (the other mock arduino) rx
 class Stream {
 public:
     std::deque<uint8_t> rx;

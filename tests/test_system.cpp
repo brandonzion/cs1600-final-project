@@ -138,6 +138,13 @@ static void shifts_and_boundaries() {
     assert(state.gear==NUM_GEARS);
 }
 
+static void settleModeButton(int level) {
+    testSetPin(BUTTON_PIN, level);
+    indicatorLoop();
+    testClock += BUTTON_DEBOUNCE_MS;
+    indicatorLoop();
+}
+
 // checks the optimal shift marker and mode affecting optimal shift marker
 static void mode_and_shift_marker() {
     const int markers[]={13,12,11,10,10,-1};
@@ -145,14 +152,48 @@ static void mode_and_shift_marker() {
         sendState(0,gear);
         assert(lit()==unsigned(gear==NUM_GEARS ? 0 : 1));
         if(markers[gear-1]>=0) assert(leds[markers[gear-1]].g==255);
-        testPins[BUTTON_PIN]=LOW; indicatorLoop();
+        settleModeButton(LOW);
         assert(indicatorState.mode==RACE && lit()==0);
         indicatorLoop(); assert(indicatorState.mode==RACE); // held
-        testPins[BUTTON_PIN]=HIGH; indicatorLoop();
-        testPins[BUTTON_PIN]=LOW; indicatorLoop();
+        settleModeButton(HIGH);
+        settleModeButton(LOW);
         assert(indicatorState.mode==NORMAL);
-        testPins[BUTTON_PIN]=HIGH; indicatorLoop();
+        settleModeButton(HIGH);
     }
+}
+
+// mode button integration, debounce, and mode switching
+static void mode_interrupt_debounce() {
+    assert(indicatorState.mode == NORMAL);
+    testSetPin(BUTTON_PIN, LOW);
+    assert(modeButtonChanged && indicatorState.mode == NORMAL);
+    indicatorLoop();
+    for (int i=0; i<4; ++i) {
+        testClock += 5;
+        testSetPin(BUTTON_PIN, i%2 == 0 ? HIGH : LOW);
+        indicatorLoop();
+        assert(indicatorState.mode == NORMAL);
+    }
+    testClock += BUTTON_DEBOUNCE_MS-1; 
+    indicatorLoop();
+    assert(indicatorState.mode == NORMAL);
+    ++testClock; 
+    indicatorLoop();
+    assert(indicatorState.mode == RACE);
+    testClock += 100; 
+    indicatorLoop(); 
+    assert(indicatorState.mode == RACE);
+    testSetPin(BUTTON_PIN, HIGH); 
+    indicatorLoop();
+    testClock += 5; 
+    testSetPin(BUTTON_PIN, LOW); 
+    indicatorLoop();
+    testClock += 5; 
+    settleModeButton(HIGH);
+    assert(indicatorState.mode == RACE);
+    settleModeButton(LOW); 
+    assert(indicatorState.mode == NORMAL);
+    settleModeButton(HIGH);
 }
 
 // redlining, can timeout and recovery, and WDT refreshing
@@ -162,10 +203,8 @@ static void redline_timeout_recovery() {
     assert(state.rpm==REDLINE_RPM);
     for(int mode=0;mode<2;++mode) {
         if (mode) { 
-            testPins[BUTTON_PIN]=LOW; 
-            indicatorLoop(); 
-            testPins[BUTTON_PIN]=HIGH; 
-            indicatorLoop(); 
+            settleModeButton(LOW);
+            settleModeButton(HIGH);
         }
         assert(indicatorState.mode==mode);
         testClock=((testClock/500)+1)*500;
@@ -231,6 +270,6 @@ static void transport_integration() {
 int main() {
     startup(); acceleration_and_deceleration(); potentiometer_integration();
     shifts_and_boundaries();
-    mode_and_shift_marker(); redline_timeout_recovery(); transport_integration();
+    mode_and_shift_marker(); mode_interrupt_debounce(); redline_timeout_recovery(); transport_integration();
     std::puts("all mock hardware tests passed");
 }

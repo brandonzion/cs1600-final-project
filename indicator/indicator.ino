@@ -7,13 +7,23 @@
 #include "src/shared/uart/uart_can.h"
 
 #define DATA_PIN 4
-#define BUTTON_PIN 5
+#define BUTTON_PIN 3
 #define LINK Serial1
 
 UARTCAN can(LINK);
 full_state indicatorState;
 LedColor LedColors[LED_COUNT];
 CRGB leds[LED_COUNT];
+
+constexpr uint32_t BUTTON_DEBOUNCE_MS = 30;
+volatile bool modeButtonChanged = false;
+bool rawPressed = false;
+bool pressed = false;
+uint32_t modeButtonChangedAt = 0;
+
+void modeButtonISR() {
+    modeButtonChanged = true;
+}
 
 void setColors();
 
@@ -26,6 +36,9 @@ void setup() {
     determineLedColors(indicatorState, millis(), LedColors);
     setColors(); // set LEDs to off at start
     pinMode(BUTTON_PIN, INPUT_PULLUP); // active low
+    rawPressed = digitalRead(BUTTON_PIN) == LOW;
+    modeButtonChangedAt = millis();
+    attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), modeButtonISR, CHANGE);
     if (!WDT.begin(1000)) Serial.println("Watchdog initialization failed");
 }
 
@@ -40,7 +53,19 @@ void setColors() {
 
 void loop() {
     const uint32_t now = millis();
-    const bool pressed = digitalRead(BUTTON_PIN) == LOW;
+    noInterrupts();
+    const bool changed = modeButtonChanged;
+    modeButtonChanged = false;
+    interrupts();
+
+    // debounce
+    if (changed) {
+        rawPressed = digitalRead(BUTTON_PIN) == LOW;
+        modeButtonChangedAt = now;
+    }
+    if (uint32_t(now - modeButtonChangedAt) >= BUTTON_DEBOUNCE_MS) {
+        pressed = rawPressed;
+    }
 
     bool newCanFrame = false;
     EngineState received = {0, 1};
