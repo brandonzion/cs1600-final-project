@@ -6,6 +6,7 @@
 #include "src/shared/vehicle.h"
 #include "src/shared/can_frame.h"
 #include "src/shared/uart/uart_can.h"
+#include "src/shared/engine_can.h"
 
 #define DATA_PIN 4
 #define BUTTON_PIN 3
@@ -27,6 +28,7 @@ void modeButtonISR() {
 }
 
 void setColors();
+
 
 void setup() {
     Serial.begin(LINK_BAUD);
@@ -75,14 +77,30 @@ void loop() {
         if (decodeEngineState(frame, received)) newCanFrame = true;
     }
 
+    const full_state before = indicatorState;
     indicatorState = updateSM(indicatorState, newCanFrame, received.rpm,
                               received.gear, pressed, now);
     if (newCanFrame && received.rpm <= REDLINE_RPM &&
         received.gear >= 1 && received.gear <= NUM_GEARS) {
-        Serial.print("RPM: ");
+        Serial.print(now);
+        Serial.print(" ms, RPM: ");
         Serial.print(indicatorState.rpm);
         Serial.print(", Gear: ");
-        Serial.println(indicatorState.gear);
+        Serial.print(indicatorState.gear);
+        Serial.print(", Mode: ");                
+        Serial.print(indicatorState.mode == NORMAL ? "NORMAL" : "RACE");  
+        Serial.print(", END: ");                 
+        Serial.println(indicatorState.ended); 
+
+    }
+      if (indicatorState.mode != before.mode) {
+        Serial.print(now);
+        Serial.print(" ms, mode changed to ");
+        Serial.println(indicatorState.mode == NORMAL ? "NORMAL" : "RACE");
+    }
+    if (indicatorState.ended != before.ended) {
+        Serial.print(now);
+        Serial.println(indicatorState.ended ? " ms, END entered" : " ms, END exited");
     }
 
     determineLedColors(indicatorState, now, LedColors);
