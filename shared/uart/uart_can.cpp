@@ -16,15 +16,6 @@ uint8_t UARTCAN::calculateChecksum(const uint8_t *data, uint8_t length) {
     return checksum;
 }
 
-// XOR checksum
-uint8_t UARTCAN::calculateChecksum(const uint8_t *data, uint8_t length) {
-    uint8_t checksum = 0;
-    for (uint8_t i = 0; i < length; i++) {
-        checksum ^= data[i];
-    }
-    return checksum;
-}
-
 void UARTCAN::resetReceiver() {
     index = 0;
     expectedLength = 0;
