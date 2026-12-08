@@ -29,7 +29,7 @@ void determineLedColors(const full_state& state, uint32_t clock,
     if (state.ended || !state.activated) return;
 
     // flash at redline
-    const bool flash = state.rpm >= REDLINE_RPM;
+    const bool flash = state.rpm >= REDLINE_RPM || (state.mode == NORMAL && shouldUpshift(state.rpm, state.gear));
     if (flash) {
         if ((clock / FLASH_HALF_PERIOD_MS) % 2 == 0) {
             for (auto& color : colors) color = {255, 0, 0};

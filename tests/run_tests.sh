@@ -42,6 +42,6 @@ if "$run_indicator"; then
 fi
 if "$run_system"; then
     echo "running system tests with mock hardware"
-    "$compiler" -std=c++17 -Wall -Wextra -Itests/fakes simulator/engine.cpp indicator/state_machine.cpp indicator/lighting.cpp tests/test_system.cpp -o "$build_dir/system"
+    "$compiler" -std=c++17 -Wall -Wextra -Itests/fakes simulator/engine.cpp indicator/state_machine.cpp indicator/lighting.cpp shared/engine_can.cpp shared/uart/uart_can.cpp tests/test_system.cpp -o "$build_dir/system"
     "$build_dir/system"
 fi

@@ -12,7 +12,7 @@ trap 'rm -rf "$build_dir"' EXIT HUP INT TERM
 
 "$compiler" -std=c++17 -Wall -Wextra -fprofile-instr-generate -fcoverage-mapping simulator/engine.cpp simulator/test/test_engine.cpp -o "$build_dir/engine"
 "$compiler" -std=c++17 -Wall -Wextra -fprofile-instr-generate -fcoverage-mapping indicator/state_machine.cpp indicator/lighting.cpp indicator/test/test_indicator.cpp -o "$build_dir/indicator"
-"$compiler" -std=c++17 -Wall -Wextra -fprofile-instr-generate -fcoverage-mapping -Itests/fakes simulator/engine.cpp indicator/state_machine.cpp indicator/lighting.cpp tests/test_system.cpp -o "$build_dir/system"
+"$compiler" -std=c++17 -Wall -Wextra -fprofile-instr-generate -fcoverage-mapping -Itests/fakes simulator/engine.cpp indicator/state_machine.cpp indicator/lighting.cpp shared/engine_can.cpp shared/uart/uart_can.cpp tests/test_system.cpp -o "$build_dir/system"
 
 LLVM_PROFILE_FILE="$build_dir/engine.profraw" "$build_dir/engine"
 LLVM_PROFILE_FILE="$build_dir/indicator.profraw" "$build_dir/indicator"

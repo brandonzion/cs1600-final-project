@@ -12,11 +12,12 @@ sources = [
     'simulator/engine.cpp', 'simulator/test/test_engine.cpp',
     'indicator/state_machine.cpp', 'indicator/lighting.cpp',
     'indicator/test/test_indicator.cpp', 'tests/test_system.cpp',
+    'shared/engine_can.cpp', 'shared/uart/uart_can.cpp',
 ]
 commands = []
 for source in sources:
     args = [compiler, '-std=c++17', '-Wall', '-Wextra']
-    if source == 'tests/test_system.cpp':
+    if source in ('tests/test_system.cpp', 'shared/uart/uart_can.cpp'):
         args += ['-I' + str(root / 'tests/fakes')]
     args += ['-c', str(root / source)]
     commands.append({'directory': str(root), 'file': str(root / source), 'arguments': args})

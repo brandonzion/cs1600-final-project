@@ -4,6 +4,7 @@
 #include "src/shared/engine_state.h"
 #include "src/shared/link.h"
 #include "src/shared/can_frame.h"
+#include "src/shared/engine_can.h"
 #include "src/shared/uart/uart_can.h"
 
 const uint8_t PIN_POT  = A0;

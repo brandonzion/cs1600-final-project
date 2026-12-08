@@ -1,6 +1,7 @@
 #ifndef UART_CAN_H
 #define UART_CAN_H
 
+#include <Arduino.h>
 #include <cstdint>
 #include "../can_frame.h"
 
