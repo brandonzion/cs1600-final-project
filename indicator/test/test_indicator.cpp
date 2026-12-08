@@ -3,6 +3,7 @@
 #include "../src/shared/vehicle.h"
 #include <cassert>
 #include <cstdio>
+#include <initializer_list>
 
 static bool black(LedColor c) { return c.r == 0 && c.g == 0 && c.b == 0; }
 
@@ -139,8 +140,8 @@ static void test_startup_timeout() {
 static void test_led_scale() {
     full_state state = activeState(RACE);
     LedColor colors[LED_COUNT];
-    const uint32_t rpms[] = {0, 466, 467, 933, 934, 6999};
-    const unsigned counts[] = {0, 0, 1, 1, 2, 14};
+    const uint32_t rpms[] = {0, 279, 280, 559, 560, 6999};
+    const unsigned counts[] = {0, 0, 1, 1, 2, 24};
     for (unsigned n = 0; n < sizeof(rpms) / sizeof(rpms[0]); ++n) {
         state.rpm = rpms[n];
         determineLedColors(state, 0, colors);
@@ -161,21 +162,31 @@ static void test_led_scale() {
 }
 
 // Expected RGB values  got oyhrt tests
-static const LedColor EXPECTED_GRADIENT[15] = {
+static const LedColor EXPECTED_GRADIENT[25] = {
     {0, 0, 255},
-    {0, 72, 255},
-    {0, 145, 255},
-    {0, 218, 255},
-    {0, 255, 219},
-    {0, 255, 146},
-    {0, 255, 73},
+    {0, 42, 255},
+    {0, 85, 255},
+    {0, 127, 255},
+    {0, 170, 255},
+    {0, 212, 255},
+    {0, 255, 255},
+    {0, 255, 213},
+    {0, 255, 170},
+    {0, 255, 128},
+    {0, 255, 85},
+    {0, 255, 43},
     {0, 255, 0},
-    {72, 255, 0},
-    {145, 255, 0},
-    {218, 255, 0},
-    {255, 219, 0},
-    {255, 146, 0},
-    {255, 73, 0},
+    {42, 255, 0},
+    {85, 255, 0},
+    {127, 255, 0},
+    {170, 255, 0},
+    {212, 255, 0},
+    {255, 255, 0},
+    {255, 213, 0},
+    {255, 170, 0},
+    {255, 128, 0},
+    {255, 85, 0},
+    {255, 43, 0},
     {255, 0, 0},
 };
 
@@ -223,6 +234,16 @@ static void test_optimal_shift() {
             assert(!shouldUpshift(threshold - 1, gear));
             assert(shouldUpshift(threshold, gear));
             assert(shouldUpshift(threshold + 1, gear));
+            full_state state = activeState(NORMAL);
+            LedColor colors[LED_COUNT];
+            for (uint32_t rpm : {uint32_t(threshold), uint32_t(threshold + 1)}) {
+                state.gear = gear;
+                state.rpm = rpm;
+                determineLedColors(state, 0, colors);
+                assertAllRed(colors);
+                determineLedColors(state, FLASH_HALF_PERIOD_MS, colors);
+                assertAllOff(colors);
+            }
         }
     }
     assert(optimalShiftRpm(0) == 0 && optimalShiftRpm(NUM_GEARS + 1) == 0);
@@ -232,10 +253,10 @@ static void test_optimal_shift() {
 // check green shift indicator led appears during normal but not race and show up 
 // in right spots
 static void test_mode_button_and_marker() {
-    const int markers[] = {8, 7, 6, 6, 6, -1};
+    const int markers[] = {13, 12, 11, 10, 10, -1};
     for (uint8_t gear = 1; gear <= NUM_GEARS; ++gear) {
         full_state state;
-        state = updateSM(state, true, 467, gear, false, 0);
+        state = updateSM(state, true, 280, gear, false, 0);
         LedColor colors[LED_COUNT];
         determineLedColors(state, 0, colors);
         assertStrip(colors, 1, markers[gear - 1]);
@@ -255,7 +276,8 @@ static void test_mode_button_and_marker() {
         // led when switching to normal
         state = updateSM(state, true, 6720, gear, false, 5);
         determineLedColors(state, 5, colors);
-        assertStrip(colors, 14, markers[gear - 1]);
+        if (gear < NUM_GEARS) assertAllRed(colors);
+        else assertStrip(colors, 24);
     }
 }
 
@@ -269,15 +291,16 @@ static void test_sm_func() {
         assert(state.rpm == 5600 && state.gear == 1 && state.mode == mode);
         assert(state.savedClock == 10 && state.activated && !state.ended);
         determineLedColors(state, 10, colors);
-        assertStrip(colors, 12, mode == NORMAL ? 8 : -1);
+        if (mode == NORMAL) assertAllRed(colors);
+        else assertStrip(colors, 20);
         state = updateSM(state, true, 840, 4, false, 20);
         assert(state.rpm == 840 && state.gear == 4 && state.mode == mode);
         determineLedColors(state, 20, colors);
-        assertStrip(colors, 1, mode == NORMAL ? 6 : -1);
+        assertStrip(colors, 3, mode == NORMAL ? 10 : -1);
         // A rejected packet must leave the previous LED output intact.
         state = updateSM(state, true, 5000, 0, false, 21);
         determineLedColors(state, 21, colors);
-        assertStrip(colors, 1, mode == NORMAL ? 6 : -1);
+        assertStrip(colors, 3, mode == NORMAL ? 10 : -1);
         state = updateSM(state, true, 0, NUM_GEARS, false, 30);
         assert(state.activated && !state.ended);
         determineLedColors(state, 30, colors);
@@ -296,11 +319,11 @@ static void test_transitions() {
     determineLedColors(state, 3, colors);
     assertAllOff(colors);
 
-    state = updateSM(full_state{}, true, 467, 1, true, 10);
+    state = updateSM(full_state{}, true, 280, 1, true, 10);
     assert(state.mode == RACE && state.activated);
     determineLedColors(state, 10, colors);
     assertStrip(colors, 1);
-    state = updateSM(state, true, 934, 2, true, 11);
+    state = updateSM(state, true, 560, 2, true, 11);
     assert(state.mode == RACE); 
     determineLedColors(state, 11, colors);
     assertStrip(colors, 2);
@@ -317,11 +340,11 @@ static void test_transitions() {
         determineLedColors(state, DATA_TIMEOUT_MS + 2, colors);
         assertAllOff(colors);
         state = updateSM(state, false, 0, 1, false, DATA_TIMEOUT_MS + 3);
-        state = updateSM(state, true, 934, 2, true, DATA_TIMEOUT_MS + 4);
+        state = updateSM(state, true, 560, 2, true, DATA_TIMEOUT_MS + 4);
         assert(!state.ended && state.activated && state.mode == mode);
-        assert(state.rpm == 934 && state.gear == 2);
+        assert(state.rpm == 560 && state.gear == 2);
         determineLedColors(state, DATA_TIMEOUT_MS + 4, colors);
-        assertStrip(colors, 2, mode == NORMAL ? 7 : -1);
+        assertStrip(colors, 2, mode == NORMAL ? 12 : -1);
     }
 }
 
@@ -336,9 +359,9 @@ static void test_redline() {
         assertAllRed(colors);
         determineLedColors(state, 250, colors);
         assertAllOff(colors);
-        state = updateSM(state, true, 467, 1, false, 251);
+        state = updateSM(state, true, 280, 1, false, 251);
         determineLedColors(state, 251, colors);
-        assertStrip(colors, 1, mode == NORMAL ? 8 : -1);
+        assertStrip(colors, 1, mode == NORMAL ? 13 : -1);
     }
 }
 

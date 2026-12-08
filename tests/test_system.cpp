@@ -27,8 +27,17 @@ void setColors();
 
 // checks the led bar
 static void assertOutputCount() {
+    const bool warning = indicatorState.rpm >= REDLINE_RPM ||
+        (indicatorState.mode == NORMAL && shouldUpshift(indicatorState.rpm, indicatorState.gear));
+    if (warning) {
+        const bool on = (testClock / FLASH_HALF_PERIOD_MS) % 2 == 0;
+        for (auto c : leds) {
+            assert(c.r == (on ? 255 : 0) && c.g == 0 && c.b == 0);
+        }
+        return;
+    }
     unsigned bar=indicatorState.rpm * LED_COUNT / REDLINE_RPM;
-    const int markers[]={8,7,6,6,6,-1};
+    const int markers[]={13,12,11,10,10,-1};
     int marker=indicatorState.mode==NORMAL ? markers[indicatorState.gear-1] : -1;
     for(unsigned i=0;i<LED_COUNT;++i) {
         bool on=leds[i].r || leds[i].g || leds[i].b;
@@ -83,7 +92,6 @@ static void acceleration_and_deceleration() {
     testPot=0;
     for(int i=0;i<50;++i) tick();
     assert(state.rpm<high && state.rpm>0);
-    assert(lit()>0);
     assertOutputCount();
     for(int i=0;i<250;++i) tick();
     assert(state.rpm==0 && indicatorState.rpm==0 && indicatorState.activated);
@@ -147,7 +155,7 @@ static void settleModeButton(int level) {
 
 // checks the optimal shift marker and mode affecting optimal shift marker
 static void mode_and_shift_marker() {
-    const int markers[]={8,7,6,6,6,-1};
+    const int markers[]={13,12,11,10,10,-1};
     for(uint8_t gear=1;gear<=NUM_GEARS;++gear) {
         sendState(0,gear);
         assert(lit()==unsigned(gear==NUM_GEARS ? 0 : 1));
