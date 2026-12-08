@@ -1,14 +1,12 @@
-#ifndef UART_CAN_H
-#define UART_CAN_H
 
 #include <Arduino.h>
 #include "uart_can.h"
 
 
-UARTCAN(Stream &port) : serial(port) {}
+UARTCAN::UARTCAN(Stream &port) : serial(port) {}
 
 // XOR checksum
-uint8_t UARTCAN::calculateChecksum(const uint8_t *data, uint8_t length) {
+uint8_t UARTCAN::calculateChecksum(const uint8_t *data, uint8_t length) const{
     uint8_t checksum = 0;
     for (uint8_t i = 0; i < length; i++) {
         checksum ^= data[i];
@@ -54,7 +52,7 @@ bool UARTCAN::send(const CANFrame &frame) {
 }
 
 // receive and deserialize
-bool receive(CANFrame &frame) {
+bool UARTCAN::receive(CANFrame &frame) {
     while (serial.available()) {
         uint8_t incoming = serial.read();
         // wait for start byte
