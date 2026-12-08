@@ -6,7 +6,7 @@
 UARTCAN::UARTCAN(Stream &port) : serial(port) {}
 
 // XOR checksum
-uint8_t UARTCAN::calculateChecksum(const uint8_t *data, uint8_t length) const {
+uint8_t UARTCAN::calculateChecksum(const uint8_t *data, uint8_t length) const{
     uint8_t checksum = 0;
     for (uint8_t i = 0; i < length; i++) {
         checksum ^= data[i];
