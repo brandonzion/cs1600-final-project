@@ -1,12 +1,13 @@
-
 #include <Arduino.h>
 #include "uart_can.h"
 
-
+// binds UARTCAN to a serial port.
+// in: port | out: none | side effects: sets serial reference.
 UARTCAN::UARTCAN(Stream &port) : serial(port) {}
 
-// XOR checksum
-uint8_t UARTCAN::calculateChecksum(const uint8_t *data, uint8_t length) const{
+// computes 8-bit XOR checksum over a byte buffer.
+// in: data, length | out: checksum byte | side effects: none.
+uint8_t UARTCAN::calculateChecksum(const uint8_t *data, uint8_t length) const {
     uint8_t checksum = 0;
     for (uint8_t i = 0; i < length; i++) {
         checksum ^= data[i];
@@ -14,14 +15,17 @@ uint8_t UARTCAN::calculateChecksum(const uint8_t *data, uint8_t length) const{
     return checksum;
 }
 
+// resets packet parser state.
+// in: none | out: none | side effects: zeros index and expectedLength.
 void UARTCAN::resetReceiver() {
     index = 0;
     expectedLength = 0;
 }
 
-// send and serialize
+// validates, serializes, and transmits a CAN data frame over UART.
+// in: frame | out: true if all bytes written | side effects: writes 8-16 bytes to serial.
 bool UARTCAN::send(const CANFrame &frame) {
-    if (frame.dlc > CAN_MAX_PAYLOAD || frame.id > 0x1FFFFFFF // checks if packet is too big or if extended frame has too big ID
+    if (frame.type != CANFrameType::Data || frame.dlc > CAN_MAX_PAYLOAD || frame.id > 0x1FFFFFFF 
         || (!frame.extended && frame.id > 0x7FF)) { // checks if standard frame has too big ID 
         return false;
     }
@@ -51,7 +55,8 @@ bool UARTCAN::send(const CANFrame &frame) {
     return serial.write(packet, 8 + frame.dlc) == 8 + frame.dlc;
 }
 
-// receive and deserialize
+// reads serial bytes, verifies checksum, and unpacks a CAN data frame.
+// in: frame (output ref) | out: true if valid frame decoded | side effects: drains serial, mutates rx buffer/state.
 bool UARTCAN::receive(CANFrame &frame) {
     while (serial.available()) {
         uint8_t incoming = serial.read();
@@ -100,6 +105,7 @@ bool UARTCAN::receive(CANFrame &frame) {
             frame.id = id;
             frame.extended = flags & 0x01;
             frame.dlc = dlc;
+            frame.type = CANFrameType::Data;
 
             for (uint8_t i = 0; i < dlc; i++) {
                 frame.data[i] = buf[7 + i];
