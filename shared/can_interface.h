@@ -3,7 +3,7 @@
 
 #include "can_frame.h"
 
-// shared interface for UART CAN and custom bit-level CAN drivers.
+// shared interface for UART CAN and custom bit-level CAN capstone.
 class CANInterface {
 public:
     // queues or transmits a CAN frame over the underlying transport/bus.

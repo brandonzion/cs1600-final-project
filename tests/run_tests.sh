@@ -20,7 +20,7 @@ for suite in "$@"; do
         system|--system) run_system=true ;;
         all|--all) run_engine=true; run_indicator=true; run_system=true ;;
         -h|--help) usage; exit 0 ;;
-        * ) echo "Unknown test suite: $suite" >&2; usage >&2; exit 2 ;;
+        *) echo "Unknown test suite: $suite" >&2; usage >&2; exit 2 ;;
     esac
 done
 
@@ -42,6 +42,6 @@ if "$run_indicator"; then
 fi
 if "$run_system"; then
     echo "running system tests with mock hardware"
-    "$compiler" -std=c++17 -Wall -Wextra -Itests/fakes simulator/engine.cpp indicator/state_machine.cpp indicator/lighting.cpp shared/engine_can.cpp shared/uart/uart_can.cpp tests/test_system.cpp -o "$build_dir/system"
+    "$compiler" -std=c++17 -Wall -Wextra -Itests/fakes simulator/engine.cpp indicator/state_machine.cpp indicator/lighting.cpp shared/can_frame.cpp shared/engine_can.cpp shared/uart/uart_can.cpp tests/test_system.cpp -o "$build_dir/system"
     "$build_dir/system"
 fi

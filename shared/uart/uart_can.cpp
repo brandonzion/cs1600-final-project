@@ -25,8 +25,7 @@ void UARTCAN::resetReceiver() {
 // validates, serializes, and transmits a CAN data frame over UART.
 // in: frame | out: true if all bytes written | side effects: writes 8-16 bytes to serial.
 bool UARTCAN::send(const CANFrame &frame) {
-    if (frame.type != CANFrameType::Data || frame.dlc > CAN_MAX_PAYLOAD || frame.id > 0x1FFFFFFF 
-        || (!frame.extended && frame.id > 0x7FF)) { // checks if standard frame has too big ID 
+    if (!frameValid(frame) || frame.type != CANFrameType::Data) {
         return false;
     }
     uint8_t packet[UART_MAX_PACKET_SIZE];
@@ -96,20 +95,28 @@ bool UARTCAN::receive(CANFrame &frame) {
                 ((uint32_t)buf[2] << 16) |
                 ((uint32_t)buf[3] << 8) |
                 buf[4];
+                
             uint8_t flags = buf[5];
-
-            if (flags > 1 || id > 0x1FFFFFFF || ((flags & 0x01) == 0 && id > 0x7FF)) {
+            if (flags > 1) {
                 resetReceiver();
                 continue;
             }
-            frame.id = id;
-            frame.extended = flags & 0x01;
-            frame.dlc = dlc;
-            frame.type = CANFrameType::Data;
+
+            CANFrame candidate = {};
+            candidate.id = id;
+            candidate.extended = (flags & 0x01) != 0;
+            candidate.dlc = dlc;
+            candidate.type = CANFrameType::Data;
+
+            if (!frameValid(candidate)) {
+                resetReceiver();
+                continue;
+            }
 
             for (uint8_t i = 0; i < dlc; i++) {
-                frame.data[i] = buf[7 + i];
+                candidate.data[i] = buf[7 + i];
             }
+            frame = candidate;
             resetReceiver();
             return true;
         }
