@@ -2,7 +2,7 @@
 set -eu
 
 usage() {
-    echo "Usage: sh tests/run_tests.sh [engine|indicator|system|all] ..."
+    echo "Usage: sh tests/run_tests.sh [engine|indicator|system|capstone|all] ..."
     echo "Select one or more suites; no arguments runs all suites."
     echo "Options also accept -- prefixes (for example, --indicator)."
 }
@@ -22,7 +22,7 @@ for suite in "$@"; do
         capstone|--capstone) run_capstone=true ;;
         all|--all) run_engine=true; run_indicator=true; run_system=true; run_capstone=true ;;
         -h|--help) usage; exit 0 ;;
-        * ) echo "Unknown test suite: $suite" >&2; usage >&2; exit 2 ;;
+        *) echo "Unknown test suite: $suite" >&2; usage >&2; exit 2 ;;
     esac
 done
 
@@ -44,7 +44,22 @@ if "$run_indicator"; then
 fi
 if "$run_system"; then
     echo "running system tests with mock hardware"
-    "$compiler" -std=c++17 -Wall -Wextra -Itests/fakes simulator/engine.cpp indicator/state_machine.cpp indicator/lighting.cpp tests/test_system.cpp -o "$build_dir/system"
+    "$compiler" -std=c++17 -Wall -Wextra -Ishared -Itests/fakes \
+        simulator/engine.cpp \
+        indicator/state_machine.cpp \
+        indicator/lighting.cpp \
+        shared/can_frame.cpp \
+        shared/engine_can.cpp \
+        shared/uart/uart_can.cpp \
+        shared/can/encoder.cpp \
+        shared/can/decoder.cpp \
+        shared/can/crc.cpp \
+        shared/can/stuffing.cpp \
+        shared/capstone/bit_packing.cpp \
+        shared/capstone/transport_frame.cpp \
+        shared/capstone/uart_bitstream.cpp \
+        tests/test_system.cpp \
+        -o "$build_dir/system"
     "$build_dir/system"
 fi
 if "$run_capstone"; then

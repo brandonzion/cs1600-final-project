@@ -117,3 +117,5 @@ uint8_t ReliableUART::retriesUsed() const {
 }
 
 uint16_t ReliableUART::pendingSequence() const {
+    return pending_sequence;
+}

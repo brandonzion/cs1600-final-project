@@ -6,7 +6,7 @@
 #include "src/shared/can_frame.h"
 #include "src/shared/engine_can.h"
 // UART basic
-#include "src/shared/uart/uart_can.h"
+// #include "src/shared/uart/uart_can.h"
 
 // UART capstone, comment the above line and uncomment the below line 
 // to use the capstone UART implementation
@@ -23,11 +23,11 @@ float         rpmExact    = 0.0f;    // keeps fractional RPM between steps
 unsigned long lastTick    = 0;       // start of the last engine tick
 ShiftInput    shiftInput;
 // UART basic
-UARTCAN       can(LINK);
+// UARTCAN       can(LINK);
 
 // UART capstone, comment the above line and uncomment the below line 
 // to use the capstone UART implementation
-// UARTBitstream can(LINK);
+UARTBitstream can(LINK);
 
 bool          txEnabled   = true;    // can be toggled by serial monitor command
 
