@@ -5,14 +5,20 @@
 #include "src/shared/link.h"
 #include "src/shared/vehicle.h"
 #include "src/shared/can_frame.h"
-#include "src/shared/uart/uart_can.h"
 #include "src/shared/engine_can.h"
+// UART basic 
+// #include "src/shared/uart/uart_can.h"
+// UART capstone
+#include "src/shared/capstone/uart_bitstream.h"
 
 #define DATA_PIN 4
 #define BUTTON_PIN 3
 #define LINK Serial1
 
-UARTCAN can(LINK);
+// UART basic
+// UARTCAN can(LINK);
+// UART capstone
+UARTBitstream can(LINK);
 full_state indicatorState;
 LedColor LedColors[LED_COUNT];
 CRGB leds[LED_COUNT];

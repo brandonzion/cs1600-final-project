@@ -1,5 +1,5 @@
-#ifndef CAN_CRC_H
-#define CAN_CRC_H
+#ifndef CRC_H
+#define CRC_H
 
 #include <stddef.h>
 #include <stdint.h>

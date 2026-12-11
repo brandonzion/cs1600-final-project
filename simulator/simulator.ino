@@ -4,7 +4,13 @@
 #include "src/shared/engine_state.h"
 #include "src/shared/link.h"
 #include "src/shared/can_frame.h"
+#include "src/shared/engine_can.h"
+// UART basic
 #include "src/shared/uart/uart_can.h"
+
+// UART capstone, comment the above line and uncomment the below line 
+// to use the capstone UART implementation
+#include "src/shared/capstone/uart_bitstream.h"
 
 const uint8_t PIN_POT  = A0;
 const uint8_t PIN_UP = 2;
@@ -16,7 +22,13 @@ EngineState   state       = {0, 1};  // 0 RPM, gear 1
 float         rpmExact    = 0.0f;    // keeps fractional RPM between steps
 unsigned long lastTick    = 0;       // start of the last engine tick
 ShiftInput    shiftInput;
+// UART basic
 UARTCAN       can(LINK);
+
+// UART capstone, comment the above line and uncomment the below line 
+// to use the capstone UART implementation
+// UARTBitstream can(LINK);
+
 bool          txEnabled   = true;    // can be toggled by serial monitor command
 
 void transmitFrame(const EngineState& s, float throttle) {

@@ -1,4 +1,4 @@
-#include "can_crc.h"
+#include "crc.h"
 
 // assume bits are a binary stream of relevant CAN frame fields, destuffed, 
 // and in transmission order (MSB-first within each serialized field/byte).
