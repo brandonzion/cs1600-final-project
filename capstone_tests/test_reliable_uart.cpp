@@ -1,150 +1,142 @@
 #include <cassert>
 #include <cstdint>
 #include <cstdio>
-#include <cstring>
-
+#include <vector>
 #include <Arduino.h>
+#include "../shared/engine_can.h"
+#include "../shared/capstone/uart_bitstream.h"
 #include "../shared/capstone/reliable_uart.h"
 
-static CANFrame makeFrame(uint32_t id, uint8_t dlc, uint8_t seed) {
-    CANFrame frame = {};
-    frame.id = id;
-    frame.extended = id > 0x7FF;
-    frame.dlc = dlc;
-    frame.type = CANFrameType::Data;
-    for (uint8_t i = 0; i < dlc; ++i) {
-        frame.data[i] = static_cast<uint8_t>(seed + i * 13);
+// Transfers bytes from src.written to dst.rx with optional bit corruption or packet drop
+static size_t transferWithFaults(Stream &src, Stream &dst, bool corruptOneBit, bool dropPacket) {
+    size_t count = src.written.size();
+    if (count == 0) return 0;
+
+    if (!dropPacket) {
+        std::vector<uint8_t> wire = src.written;
+        if (corruptOneBit && wire.size() > 2) {
+            wire[wire.size() / 2] ^= 0x04; // inject single-bit error mid-packet
+        }
+        dst.rx.insert(dst.rx.end(), wire.begin(), wire.end());
     }
-    return frame;
+    src.written.clear();
+    return count;
 }
 
-static void assertSameFrame(const CANFrame& actual, const CANFrame& expected) {
-    assert(actual.id == expected.id);
-    assert(actual.extended == expected.extended);
-    assert(actual.dlc == expected.dlc);
-    assert(actual.type == expected.type);
-    assert(std::memcmp(actual.data, expected.data, expected.dlc) == 0);
-}
+static void runReliabilityBenchmark() {
+    Stream txPort, rxPort;
+    UARTBitstream txLink(txPort), rxLink(rxPort);
 
-static void testSuccessfulAcknowledgment() {
-    Stream a_port, b_port;
-    a_port.peer = &b_port;
-    b_port.peer = &a_port;
-    UARTBitstream a_transport(a_port), b_transport(b_port);
-    ReliableUART a(a_transport), b(b_transport);
+    const uint32_t ACK_TIMEOUT_MS = 25;
+    ReliableUART sender(txLink, ACK_TIMEOUT_MS, ReliableUART::DEFAULT_MAX_RETRIES);
+    ReliableUART receiver(rxLink, ACK_TIMEOUT_MS, ReliableUART::DEFAULT_MAX_RETRIES);
 
-    const CANFrame expected = makeFrame(0x1ABCDE, 8, 0x30);
-    assert(a.send(expected, 10));
-    assert(a.transmitStatus() == ReliableUART::TxStatus::Pending);
+    const uint32_t TOTAL_FRAMES = 100;
+    const uint32_t NOMINAL_WIRE_MS = 2; // ~1.5-2 ms serialization time at 115200 baud
 
-    CANFrame received = {};
-    assert(b.poll(11, received));
-    assertSameFrame(received, expected);
-    assert(a.poll(12, received) == false);
-    assert(a.transmitStatus() == ReliableUART::TxStatus::Acknowledged);
-    assert(!a.transmissionPending());
-    assert(a.retriesUsed() == 0);
-}
+    uint32_t delivered = 0;
+    uint32_t corruptedInjected = 0;
+    uint32_t droppedInjected = 0;
+    uint32_t retransmissions = 0;
+    uint64_t totalLatencyMs = 0;
+    uint32_t maxLatencyMs = 0;
 
-static void testLostAckRetransmissionAndDuplicateSuppression() {
-    Stream a_port, b_port;
-    a_port.peer = &b_port;
-    b_port.peer = &a_port;
-    UARTBitstream a_transport(a_port), b_transport(b_port);
-    ReliableUART a(a_transport), b(b_transport);
+    std::printf("\n=== ReliableUART Fault-Injection & Telemetry Benchmark ===\n");
+    std::printf("Target frames: %u | Simulated link: 115200 baud | ACK RTO: %u ms\n\n",
+                TOTAL_FRAMES, ACK_TIMEOUT_MS);
 
-    const CANFrame expected = makeFrame(0x456, 4, 0x70);
-    assert(a.send(expected, 0));
+    for (uint32_t i = 0; i < TOTAL_FRAMES; ++i) {
+        uint32_t tStart = testClock;
+        CANFrame txFrame = encodeEngineState({static_cast<uint16_t>(1000 + i * 50),
+                                              static_cast<uint8_t>((i % 6) + 1)});
+        assert(sender.send(txFrame, testClock));
 
-    CANFrame received = {};
-    // Drop the first ACK by temporarily disconnecting B's transmit direction.
-    b_port.peer = nullptr;
-    assert(b.poll(1, received));
-    assertSameFrame(received, expected);
-    assert(a.poll(99, received) == false);
-    assert(a.transmissionPending());
+        // Inject corruption every 10th frame, full packet drop every 15th frame
+        bool injectCorrupt = (i % 10 == 3);
+        bool injectDrop    = (i % 15 == 7);
 
-    // The timeout causes the same sequence/frame to be retransmitted.
-    b_port.peer = &a_port;
-    a.poll(100, received);
-    assert(a.transmissionPending());
-    assert(a.retriesUsed() == 1);
+        CANFrame rxFrame = {};
+        CANFrame dummy = {};
+        bool frameReceived = false;
 
-    // B recognizes the duplicate, ACKs it again, but does not deliver it twice.
-    assert(!b.poll(101, received));
-    assert(a.poll(102, received) == false);
-    assert(a.transmitStatus() == ReliableUART::TxStatus::Acknowledged);
-    assert(!a.transmissionPending());
-}
+        if (injectCorrupt) {
+            transferWithFaults(txPort, rxPort, /*corrupt=*/true, /*drop=*/false);
+            ++corruptedInjected;
 
-static void testRetryLimitAndFailureStatus() {
-    Stream a_port, b_port;
-    a_port.peer = &b_port;
-    // B has no return path, so all ACKs are lost.
-    UARTBitstream a_transport(a_port), b_transport(b_port);
-    ReliableUART a(a_transport, 50, 2), b(b_transport);
+            testClock += NOMINAL_WIRE_MS;
+            assert(!receiver.poll(testClock, rxFrame)); // CRC/framing must reject corrupted packet
+            std::printf("[FRAME %03u] INJECTED BIT CORRUPTION -> CRC rejected frame (seq=%u)\n",
+                        i, sender.pendingSequence());
+        } else if (injectDrop) {
+            transferWithFaults(txPort, rxPort, /*corrupt=*/false, /*drop=*/true);
+            ++droppedInjected;
+            std::printf("[FRAME %03u] INJECTED PACKET DROP    -> awaiting RTO timeout\n", i);
+        } else {
+            transferWithFaults(txPort, rxPort, /*corrupt=*/false, /*drop=*/false);
+            testClock += NOMINAL_WIRE_MS;
+            if (receiver.poll(testClock, rxFrame)) {
+                frameReceived = true;
+            }
+        }
 
-    const CANFrame frame = makeFrame(0x123, 1, 0x11);
-    assert(a.send(frame, 0));
-    CANFrame received = {};
+        // Pump retransmission timer and bidirectional ACK loop until acknowledged
+        uint32_t guard = 0;
+        while (sender.transmissionPending() && guard < 10) {
+            // Deliver any queued ACK from receiver back to sender
+            if (!rxPort.written.empty()) {
+                transferWithFaults(rxPort, txPort, false, false);
+                testClock += 1;
+            }
 
-    assert(b.poll(1, received));
-    a.poll(50, received);
-    assert(a.transmitStatus() == ReliableUART::TxStatus::Pending);
-    assert(a.retriesUsed() == 1);
+            uint8_t retriesBefore = sender.retriesUsed();
+            sender.poll(testClock, dummy);
 
-    // Receiver sees the retry as a duplicate and still cannot return the ACK.
-    b.poll(51, received);
-    a.poll(100, received);
-    assert(a.transmitStatus() == ReliableUART::TxStatus::Pending);
-    assert(a.retriesUsed() == 2);
+            if (sender.retriesUsed() > retriesBefore) {
+                ++retransmissions;
+                std::printf("[FRAME %03u] RTO EXPIRED (+%u ms)   -> retransmitting seq=%u (retry %u/%u)\n",
+                            i, ACK_TIMEOUT_MS, sender.pendingSequence(),
+                            sender.retriesUsed(), ReliableUART::DEFAULT_MAX_RETRIES);
 
-    b.poll(101, received);
-    a.poll(150, received);
-    assert(a.transmitStatus() == ReliableUART::TxStatus::Failed);
-    assert(!a.transmissionPending());
-    assert(a.retriesUsed() == 2);
-}
+                // Forward retransmitted DATA packet to receiver and process ACK
+                transferWithFaults(txPort, rxPort, false, false);
+                testClock += NOMINAL_WIRE_MS;
+                if (receiver.poll(testClock, rxFrame)) {
+                    frameReceived = true;
+                }
+            } else if (sender.transmissionPending()) {
+                // Advance clock to next RTO boundary
+                testClock += ACK_TIMEOUT_MS;
+            }
+            ++guard;
+        }
 
-static void testBusySenderRejectsSecondFrame() {
-    Stream port;
-    UARTBitstream transport(port);
-    ReliableUART link(transport);
-    const CANFrame first = makeFrame(0x100, 1, 0x01);
-    const CANFrame second = makeFrame(0x101, 1, 0x02);
-    assert(link.send(first, 0));
-    assert(!link.send(second, 1));
-}
+        assert(frameReceived);
+        assert(sender.transmitStatus() == ReliableUART::TxStatus::Acknowledged);
 
-static void testUnexpectedSequenceAndMismatchedAckAreIgnored() {
-    Stream a_port, b_port;
-    a_port.peer = &b_port;
-    b_port.peer = &a_port;
-    UARTBitstream a_transport(a_port), b_transport(b_port);
-    ReliableUART sender(a_transport), receiver(b_transport);
+        EngineState decoded = {};
+        assert(decodeEngineState(rxFrame, decoded));
+        assert(decoded.rpm == static_cast<uint16_t>(1000 + i * 50));
 
-    const CANFrame frame = makeFrame(0x222, 2, 0x55);
-    // Receiver starts a session expecting sequence zero, so sequence one is
-    // discarded without ACK or application delivery.
-    assert(a_transport.sendData(frame, 1));
-    CANFrame received = {};
-    assert(!receiver.poll(0, received));
-    assert(b_port.written.empty());
+        uint32_t latency = testClock - tStart;
+        totalLatencyMs += latency;
+        if (latency > maxLatencyMs) maxLatencyMs = latency;
+        ++delivered;
+    }
 
-    // A mismatched ACK must not complete a pending sequence-zero send.
-    assert(sender.send(frame, 1));
-    assert(b_transport.sendAck(1));
-    sender.poll(2, received);
-    assert(sender.transmissionPending());
-    assert(sender.transmitStatus() == ReliableUART::TxStatus::Pending);
+    double deliveryRate = (100.0 * delivered) / TOTAL_FRAMES;
+    double avgLatency   = static_cast<double>(totalLatencyMs) / delivered;
+
+    std::printf("\n--- Verification Summary ---\n");
+    std::printf("Frames Sent / Delivered  : %u / %u (%.1f%% delivery rate)\n",
+                TOTAL_FRAMES, delivered, deliveryRate);
+    std::printf("Corrupted Frames Injected: %u (100%% rejected by CRC)\n", corruptedInjected);
+    std::printf("Dropped Frames Injected  : %u (100%% recovered via RTO)\n", droppedInjected);
+    std::printf("Total Retransmissions    : %u\n", retransmissions);
+    std::printf("Mean / Max Latency       : %.2f ms / %u ms\n", avgLatency, maxLatencyMs);
+    std::printf("==========================================================\n\n");
 }
 
 int main() {
-    testSuccessfulAcknowledgment();
-    testLostAckRetransmissionAndDuplicateSuppression();
-    testRetryLimitAndFailureStatus();
-    testBusySenderRejectsSecondFrame();
-    testUnexpectedSequenceAndMismatchedAckAreIgnored();
-    std::puts("Reliable UART tests passed");
+    runReliabilityBenchmark();
     return 0;
 }

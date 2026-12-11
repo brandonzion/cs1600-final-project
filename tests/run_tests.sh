@@ -100,6 +100,7 @@ if "$run_capstone"; then
     echo "  reliable UART"
     "$compiler" -std=c++17 -Wall -Ishared -Itests/fakes \
         shared/can_frame.cpp \
+        shared/engine_can.cpp \
         shared/can/encoder.cpp \
         shared/can/decoder.cpp \
         shared/can/crc.cpp \
@@ -119,6 +120,14 @@ if "$run_capstone"; then
         capstone_tests/test_priority_queue.cpp \
         -o "$build_dir/test_priority_queue"
     "$build_dir/test_priority_queue"
+
+    # echo "  reliability metrics"
+    # "$compiler" -std=c++17 -Wall -Wextra -Itests/fakes \
+    #     shared/can_frame.cpp shared/engine_can.cpp \
+    #     shared/capstone/uart_bitstream.cpp shared/capstone/reliable_uart.cpp \
+    #     capstone_tests/test_reliability_metrics.cpp \
+    #     -o "$build_dir/test_reliability_metrics"
+    # "$build_dir/test_reliability_metrics"
 
     echo "  capstone system integration"
     "$compiler" -std=c++17 -Wall -Ishared -Itests/fakes \
