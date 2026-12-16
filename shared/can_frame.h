@@ -2,7 +2,6 @@
 #define CAN_FRAME_H
 
 #include <stdint.h>
-#include "engine_state.h"
 
 // max CAN payload size
 const uint8_t CAN_MAX_PAYLOAD = 8;
@@ -20,7 +19,7 @@ enum class CANFrameType : uint8_t {
 };
 
 // logical CAN frame
-// shared with both UART and custom CAN capstone 
+// shared with both UART bitstream transport and custom CAN encoding/decoding. 
 struct CANFrame {
     uint32_t id; // 11-bit (standard) or 29-bit (extended) identifier
     uint8_t extended; // 1 if extended frame, 0 if standard frame
@@ -30,8 +29,8 @@ struct CANFrame {
     CANFrameType type; // data or remote frame
 };
 
-// for testing if a CAN frame is valid 
-bool CANFrameValid(const CANFrame& frame);
+// validates a CANFrame's extended flag, identifier range, DLC length, and frame type.
+// in: frame | out: true if valid, false otherwise | side effects: none.
+bool frameValid(const CANFrame& frame);
 
 #endif
-

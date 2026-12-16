@@ -1,6 +1,7 @@
 #include "engine_can.h"
 
-// encode engine state to CAN frame
+// packs EngineState (RPM and gear) into a standard CANFrame.
+// in: engine | out: populated CANFrame | side effects: none.
 CANFrame encodeEngineState(const EngineState &engine) {
     CANFrame frame = {};
     frame.id = CAN_ID_ENGINE_STATE;
@@ -15,7 +16,8 @@ CANFrame encodeEngineState(const EngineState &engine) {
     return frame;
 }
 
-// decode CAN frame to engine state
+// validates and unpacks a CANFrame into an EngineState struct.
+// in: frame, engine (output ref) | out: true if ID and DLC match, false otherwise | side effects: updates engine on success.
 bool decodeEngineState(const CANFrame &frame, EngineState &engine) {
     if (frame.id != CAN_ID_ENGINE_STATE || frame.dlc != ENGINE_STATE_MAX_PAYLOAD) {
         return false;

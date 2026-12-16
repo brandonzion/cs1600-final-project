@@ -23,6 +23,10 @@ bool rawPressed = false;
 bool pressed = false;
 uint32_t modeButtonChangedAt = 0;
 
+// Records a change in the mode button signal.
+// Inputs: None. Triggered by a button interrupt.
+// Output: None (void).
+// Side effects: Sets the global modeButtonChanged flag.
 void modeButtonISR() {
     modeButtonChanged = true;
 }
@@ -30,6 +34,11 @@ void modeButtonISR() {
 void setColors();
 
 
+// Initializes the indicator system and its hardware.
+// Inputs: None.
+// Output: None (void).
+// Side effects: Initializes serial communication, state timing, LEDs,
+//               button input and interrupt, and watchdog timer.
 void setup() {
     Serial.begin(LINK_BAUD);
     LINK.begin(LINK_BAUD);
@@ -45,6 +54,10 @@ void setup() {
     if (!WDT.begin(1000)) Serial.println("Watchdog initialization failed");
 }
 
+// Copies the calculated RGB colors to the LED strip.
+// Inputs: None (uses the global LedColors array).
+// Output: None (void).
+// Side effects: Updates the global leds array and physical LED strip.
 void setColors() {
     for (int i = 0; i < LED_COUNT; i++) {
         leds[i].r = LedColors[i].r;
@@ -54,6 +67,13 @@ void setColors() {
     FastLED.show();
 }
 
+// Debounces the button, receives CAN frames, updates the
+//           state machine, displays LED colors, and refreshes the watchdog.
+// Inputs: None (reads the clock, button signal, and communication link).
+// Output: None (void).
+// Side effects: Updates global state and button variables, temporarily
+//               disables interrupts, consumes received frames, writes
+//               serial messages, updates LEDs, and refreshes the watchdog.
 void loop() {
     const uint32_t now = millis();
     noInterrupts();

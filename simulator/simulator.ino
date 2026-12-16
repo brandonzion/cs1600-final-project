@@ -20,6 +20,14 @@ ShiftInput    shiftInput;
 UARTCAN       can(LINK);
 bool          txEnabled   = true;    // can be toggled by serial monitor command
 
+// Transmits the current engine state if transmission
+//           is enabled and prints simulation data to Serial.
+// Inputs:
+//   s - current engine state.
+//   throttle - normalized throttle value.
+// Output: None (void).
+// Side effects: Sends a CAN frame when txEnabled is true
+//               and writes data to Serial.
 void transmitFrame(const EngineState& s, float throttle) {
   if (txEnabled) can.send(encodeEngineState(s));
 
@@ -29,6 +37,11 @@ void transmitFrame(const EngineState& s, float throttle) {
   Serial.print(",tx:");       Serial.println(txEnabled ? 500 : 0);
 }
 
+// Reads serial commands to enable or disable
+//           CAN transmission.
+// Inputs: Serial input (implicit input).
+// Output: None (void).
+// Side effects: Consumes serial input and modifies txEnabled.
 // 0 stops CAN transmission, 1 resume
 void readTxCommand() {
   while (Serial.available()) {
@@ -38,6 +51,12 @@ void readTxCommand() {
   }
 }
 
+// Initializes the simulator and its hardware.
+// Inputs: None.
+// Output: None (void).
+// Side effects: Initializes serial communication, configures
+//               button pins, transmits the initial engine
+//               state, and initializes lastTick.
 void setup() {
   Serial.begin(LINK_BAUD);
   LINK.begin(LINK_BAUD);
@@ -48,6 +67,16 @@ void setup() {
   lastTick = millis();
 }
 
+// Reads throttle and gear inputs, updates the
+//           simulated engine state, and periodically
+//           transmits RPM and gear data.
+// Inputs: None (reads the clock, potentiometer, buttons,
+//         and serial input).
+// Output: None (void).
+// Side effects: Updates state, rpmExact, lastTick, and
+//               shiftInput. May modify txEnabled.
+//               Sends CAN frames when enabled and writes
+//               data to Serial.
 void loop() {
   unsigned long now = millis();
   readTxCommand();
