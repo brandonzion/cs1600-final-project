@@ -1,7 +1,5 @@
 # RPM Shift Light Indicator & Engine Simulator
 
-![Project overview slide showing the simulator hardware, RPM shift lights, and normal/race modes](docs/milestone-overview.png)
-
 [View the original milestone overview PDF](docs/milestone-overview.pdf).
 
 Two Arduino boards simulate a vehicle engine and display its RPM on an LED strip.
