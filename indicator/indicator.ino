@@ -88,9 +88,8 @@ void loop() {
         Serial.print(", Gear: ");
         Serial.print(indicatorState.gear);
         Serial.print(", Mode: ");                
-        Serial.print(indicatorState.mode == NORMAL ? "NORMAL" : "RACE");  
-        Serial.print(", END: ");                 
-        Serial.println(indicatorState.ended); 
+        Serial.println(indicatorState.mode == NORMAL ? "NORMAL" : "RACE");  
+
 
     }
       if (indicatorState.mode != before.mode) {
